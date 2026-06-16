@@ -135,7 +135,7 @@ def add_callout(doc, text):
 
 
 def generate_report_brd(data: dict, output_path: str):
-    """BRD 需求澄清纪要（假设检验版）"""
+    """BRD 需求澄清纪要（v4.2 彻底大白话版）"""
     doc = Document()
     for section in doc.sections:
         section.top_margin = Cm(2.8)
@@ -144,7 +144,7 @@ def generate_report_brd(data: dict, output_path: str):
         section.right_margin = Cm(2.5)
 
     # ── 标题区 ──
-    title = doc.add_heading('BRD 需求澄清纪要', level=0)
+    title = doc.add_heading('BRD 需求诊断报告', level=0)
     title.alignment = WD_ALIGN_PARAGRAPH.LEFT
     for run in title.runs:
         run.font.color.rgb = hex_rgb(COLOR_PRIMARY)
@@ -160,61 +160,17 @@ def generate_report_brd(data: dict, output_path: str):
     add_divider(doc)
 
     # ── 第一部分：核心判断 ──
-    add_section_title(doc, "一、核心判断")
+    add_section_title(doc, "一、核心结论")
 
-    essence = data.get("brd_essence", "") or data.get("requirement_essence", "")
+    essence = data.get("brd_essence", "")
     if essence:
-        add_sub_title(doc, "这份 BRD 想解决的问题")
+        add_sub_title(doc, "这个需求到底想解决什么？")
         add_callout(doc, essence)
-
-    # First Constraint（支持新旧字段）
-    fc = data.get("first_constraint", {})
-    if fc:
-        fc_dim = fc.get("dimension", "")
-        fc_desc = fc.get("description", "")
-        fc_original = fc.get("original_claim", "")
-        fc_why = fc.get("why_assumption", "")
-        fc_if_wrong = fc.get("if_wrong", "") or fc.get("consequence", "")
-        fc_min_val = fc.get("min_validation", "")
-        fc_chain = fc.get("causal_chain", "")
-        fc_confidence = fc.get("confidence", "")
-        fc_alt = fc.get("alternative_explanation", "")
-
-        add_sub_title(doc, "当前最关键的待验证假设")
-        label = f"[{fc_dim}] " if fc_dim else ""
-        if fc_desc:
-            p = doc.add_paragraph()
-            p.paragraph_format.space_after = Pt(4)
-            r = p.add_run(f"{label}{fc_desc}")
-            r.bold = True
-            r.font.size = Pt(10.5)
-            r.font.name = "微软雅黑"
-            r._element.rPr.rFonts.set(qn('w:eastAsia'), '微软雅黑')
-            r.font.color.rgb = hex_rgb(COLOR_FAIL)
-        if fc_original:
-            add_body(doc, f"文档声称：{fc_original}", color=COLOR_MUTED, size=Pt(10))
-        if fc_why:
-            add_body(doc, f"为什么是假设：{fc_why}", color=COLOR_WARN, size=Pt(10))
-        if fc_if_wrong:
-            add_body(doc, f"假设错误的影响：{fc_if_wrong}", color=COLOR_FAIL, size=Pt(10))
-        if fc_min_val:
-            add_body(doc, f"最小验证路径：{fc_min_val}", color=COLOR_SECONDARY, size=Pt(10))
-        if fc_chain:
-            add_body(doc, f"根因分析：{fc_chain}", color=COLOR_MUTED, size=Pt(9.5))
-        if fc_confidence:
-            add_body(doc, f"置信度：{fc_confidence}", color=COLOR_MUTED, size=Pt(9.5))
-        if fc_alt:
-            add_body(doc, f"备选解读：{fc_alt}", color=COLOR_MUTED, size=Pt(9.5))
-
-    best_next = data.get("best_next_step", "")
-    if best_next:
-        add_sub_title(doc, "当前最需要验证的一步")
-        add_callout(doc, best_next)
 
     verdict = data.get("verdict", "")
     verdict_reason = data.get("verdict_reason", "")
     if verdict:
-        add_sub_title(doc, "评审意见")
+        add_sub_title(doc, "评审结论")
         verdict_color = COLOR_PASS if "推进" in verdict and "需要" not in verdict else (
             COLOR_WARN if "补充" in verdict or "需要" in verdict else COLOR_FAIL
         )
@@ -229,109 +185,132 @@ def generate_report_brd(data: dict, output_path: str):
         if verdict_reason:
             add_body(doc, verdict_reason)
 
-    top_risk = data.get("top_risk", "")
-    if top_risk:
-        add_sub_title(doc, "当前最大风险")
-        add_callout(doc, top_risk)
+    key_uncertainty = data.get("key_uncertainty", "")
+    if key_uncertainty:
+        add_sub_title(doc, "现在最卡脖子的问题")
+        add_callout(doc, key_uncertainty)
 
     add_divider(doc)
 
-    # ── 第二部分：假设检验总览（新字段）──
-    assumption_check = data.get("assumption_check", {})
-    if assumption_check:
-        add_section_title(doc, "二、假设检验总览")
-        dim_order = ["范围", "边界", "目标", "现状", "流程", "价值"]
-        for dim in dim_order:
-            val = assumption_check.get(dim, "")
-            if val:
-                is_confirmed = "已确认" in str(val)
-                icon = "✅" if is_confirmed else "⚠️"
-                color = COLOR_PASS if is_confirmed else COLOR_WARN
-                add_body(doc, f"{icon} {dim}：{val}", color=color, size=Pt(10), space_after=Pt(3))
-        add_divider(doc, light=True)
+    # ── 第二部分：做得好的 vs 关键的缺失 ──
+    add_section_title(doc, "二、详细诊断")
 
-    # ── 第三部分：核心假设深度分析 ──
-    core = data.get("core_analysis", {})
-    core_title = core.get("title", "核心假设深度分析") if core else "核心假设深度分析"
-    sec_num = "三" if assumption_check else "二"
-    add_section_title(doc, f"{sec_num}、{core_title}")
+    # 痛点验证
+    pain = data.get("pain_point_validation", {})
+    if pain:
+        add_sub_title(doc, "痛点是不是真的？")
+        owner = pain.get("owner", {}).get("strength", "未知")
+        freq = pain.get("frequency_impact", {}).get("strength", "未知")
+        cost = pain.get("cost_of_inaction", {}).get("strength", "未知")
+        
+        # 翻译为大白话
+        trans = {"强": "✅ 证据很扎实", "弱": "⚠️ 证据有点虚", "缺失": "❌ 没提到"}
+        add_body(doc, f"谁在痛：{trans.get(owner, owner)}", color=COLOR_BODY, size=Pt(10), space_after=Pt(3))
+        add_body(doc, f"痛得多频繁/多狠：{trans.get(freq, freq)}", color=COLOR_BODY, size=Pt(10), space_after=Pt(3))
+        add_body(doc, f"不解决有多大损失：{trans.get(cost, cost)}", color=COLOR_BODY, size=Pt(10), space_after=Pt(3))
 
-    if core:
-        original = core.get("original_claim", "") or core.get("current_state", "")
-        why = core.get("why_assumption", "") or core.get("gap", "")
-        if_wrong = core.get("if_wrong", "") or core.get("consequence", "")
-        min_val = core.get("min_validation", "")
+    # 前提条件检查 (翻译为大白话)
+    rules = data.get("plain_rules_check", {})
+    if rules:
+        add_sub_title(doc, "AI 能干什么、不能干什么，定义清楚了吗？")
+        
+        scope = rules.get("applicable_scope_defined", "")
+        out = rules.get("result_rules_complete", "")
+        bad = rules.get("error_cases_classified", "")
+        overall = rules.get("rules_overall", "")
 
-        if original:
-            add_sub_title(doc, "文档声称")
-            add_body(doc, original)
-        if why:
-            add_sub_title(doc, "为什么是待验证假设")
-            add_body(doc, why, color=COLOR_WARN)
-        if if_wrong:
-            add_sub_title(doc, "假设错误的影响")
-            add_body(doc, if_wrong, color=COLOR_FAIL)
-        if min_val:
-            add_sub_title(doc, "最小验证路径")
-            add_body(doc, min_val, color=COLOR_SECONDARY)
+        # 翻译映射
+        def trans_rules(val):
+            if "已明确" in val or "清晰" in val: return "✅ 清楚了"
+            if "部分" in val: return "⚠️ 缺了一些"
+            if "未明确" in val or "缺失" in val: return "❌ 完全没写"
+            return val
 
-    supplementary = data.get("supplementary", {})
-    # 新字段 other_assumptions，兼容旧字段 other_gaps / other_risks
-    other_items = (supplementary.get("other_assumptions", []) or
-                   supplementary.get("other_gaps", []) or
-                   supplementary.get("other_risks", [])) if supplementary else []
-    if other_items:
-        add_sub_title(doc, "其他待验证假设")
-        for item in other_items:
-            if item:
-                add_bullet(doc, item, color=COLOR_WARN)
+        add_body(doc, f"AI 到底能处理哪些情况（边界）：{trans_rules(scope)}", color=COLOR_BODY, size=Pt(10), space_after=Pt(3))
+        add_body(doc, f"AI 吐出来的结果长啥样（格式/字段）：{trans_rules(out)}", color=COLOR_BODY, size=Pt(10), space_after=Pt(3))
+        add_body(doc, f"出错了/异常情况怎么办：{trans_rules(bad)}", color=COLOR_BODY, size=Pt(10), space_after=Pt(3))
+
+        blocking = rules.get("blocking_targets", [])
+        if blocking:
+            add_body(doc, "⚠️ 以下目标现在无法验证，因为前提条件没定好：", color=COLOR_FAIL, size=Pt(10), space_after=Pt(3))
+            for t in blocking:
+                add_bullet(doc, t, color=COLOR_FAIL)
+
+    # 数字核对 (翻译为大白话)
+    nums = data.get("number_check", [])
+    if nums:
+        add_sub_title(doc, "文档里的数字靠谱吗？")
+        for n in nums:
+            num_val = n.get("number", "")
+            n_type = n.get("type", "")
+            n_issue = n.get("issue", "")
+            
+            # 翻译
+            type_txt = "✅ 已发生的真数据" if "真实" in n_type else "🤔 拍脑袋定的目标/需要解释"
+            status_txt = n.get("status", "")
+            
+            if n_issue and ("待确认" in status_txt or "无效" in status_txt):
+                add_body(doc, f"· {num_val}（{type_txt}）：{n_issue}", color=COLOR_WARN, size=Pt(10), space_after=Pt(3))
+
+    # 需求拆解判断 (翻译为大白话)
+    gran = data.get("breakdown_check", {})
+    if gran:
+        add_sub_title(doc, "需求拆得够细吗？能直接派活给开发吗？")
+        is_exec = gran.get("is_executable", False)
+        if is_exec:
+            add_body(doc, "✅ 拆得够细了，开发可以直接开工。", color=COLOR_PASS, size=Pt(10), space_after=Pt(3))
+        else:
+            add_body(doc, "❌ 还没拆够细，开发拿到会懵。建议按下面拆开做：", color=COLOR_FAIL, size=Pt(10), space_after=Pt(3))
+            
+            matrix = gran.get("priority_matrix", {})
+            if matrix:
+                # 创建表格
+                table = doc.add_table(rows=len(matrix)+1, cols=5)
+                table.style = 'Table Grid'
+                table.alignment = WD_TABLE_ALIGNMENT.CENTER
+                
+                # 表头
+                headers = ["功能模块", "痛点有多痛", "技术难不难", "规则/数据全不全", "建议优先级"]
+                for i, h in enumerate(headers):
+                    set_cell_text(table.rows[0].cells[i], h, bold=True, color=hex_rgb("FFFFFF"))
+                    set_cell_bg(table.rows[0].cells[i], COLOR_PRIMARY)
+                
+                for idx, (k, v) in enumerate(matrix.items()):
+                    row = table.rows[idx+1]
+                    set_cell_text(row.cells[0], k, bold=True)
+                    set_cell_text(row.cells[1], v.get("痛点强度", ""))
+                    set_cell_text(row.cells[2], v.get("技术成熟度", ""))
+                    # 翻译：前提条件完整度
+                    rules_lvl = v.get("规则完整度", "")
+                    rules_trans = {"高": "很全", "中": "缺一些", "低": "缺很多", "极低": "基本没写"}.get(rules_lvl, rules_lvl)
+                    set_cell_text(row.cells[3], rules_trans)
+                    set_cell_text(row.cells[4], v.get("优先级", ""), bold=True, color=hex_rgb(COLOR_ACCENT))
 
     add_divider(doc)
 
-    # ── 第四部分：下一步验证行动 ──
-    actions = data.get("clarification_actions", []) or data.get("next_actions", [])
-    sec_num2 = "四" if assumption_check else "三"
-    add_section_title(doc, f"{sec_num2}、下一步验证行动")
-
-    if actions:
-        def get_priority(a):
-            return a.get("priority", 99) if isinstance(a, dict) else 99
-        for i, action in enumerate(sorted(actions, key=get_priority), 1):
-            if isinstance(action, dict):
-                act = action.get("action", "")
-                who = action.get("who", "") or action.get("why", "")
-                output = action.get("output", "")
-                if act:
-                    p = doc.add_paragraph()
-                    p.paragraph_format.space_before = Pt(6)
-                    p.paragraph_format.space_after = Pt(2)
-                    r = p.add_run(f"{i}. {act}")
-                    r.bold = True
-                    r.font.size = Pt(10.5)
-                    r.font.name = "微软雅黑"
-                    r._element.rPr.rFonts.set(qn('w:eastAsia'), '微软雅黑')
-                    r.font.color.rgb = hex_rgb(COLOR_BODY)
-                    if who:
-                        add_body(doc, who, indent=0.5, color=COLOR_MUTED, size=Pt(10), space_after=Pt(2))
-                    if output:
-                        add_body(doc, f"产出：{output}", indent=0.5, color=COLOR_SECONDARY, size=Pt(10), space_after=Pt(4))
-            else:
-                p = doc.add_paragraph()
-                r = p.add_run(f"{i}. {str(action)}")
-                r.font.size = Pt(10.5)
-                r.font.name = "微软雅黑"
-                r._element.rPr.rFonts.set(qn('w:eastAsia'), '微软雅黑')
-
-    # ── 第五部分：已确认为事实的内容（按需）──
-    already = (supplementary.get("already_confirmed", []) or
-               supplementary.get("already_clear", [])) if supplementary else []
-    if already:
-        add_divider(doc)
-        sec_num3 = "五" if assumption_check else "四"
-        add_section_title(doc, f"{sec_num3}、已确认为事实的内容")
-        for item in already:
-            if item:
-                add_bullet(doc, item, color=COLOR_PASS)
+    # ── 第三部分：接下来找谁拿什么 ──
+    add_section_title(doc, "三、接下来找谁拿什么")
+    
+    questions = data.get("top_3_questions", [])
+    if questions:
+        for i, q in enumerate(questions, 1):
+            question = q.get("question", "")
+            who = q.get("who", "")
+            target = q.get("what_to_get", "")
+            
+            p = doc.add_paragraph()
+            p.paragraph_format.space_before = Pt(8)
+            r = p.add_run(f"{i}. 问什么：{question}")
+            r.bold = True
+            r.font.size = Pt(10.5)
+            r.font.name = "微软雅黑"
+            r._element.rPr.rFonts.set(qn('w:eastAsia'), '微软雅黑')
+            r.font.color.rgb = hex_rgb(COLOR_BODY)
+            
+            if who:
+                add_body(doc, who, indent=0.5, color=COLOR_MUTED, size=Pt(10), space_after=Pt(2))
+            if target:
+                add_body(doc, f"拿到什么算成功：{target}", indent=0.5, color=COLOR_SECONDARY, size=Pt(10), space_after=Pt(4))
 
     # ── 页脚 ──
     doc.add_paragraph()
@@ -916,7 +895,31 @@ def generate_report_v4(data: dict, output_path: str):
     print(f"评审报告 v4.0 已生成: {output_path}")
 
 def generate_report_v4_1(data: dict, output_path: str):
-    """v4.1 业务领域推理版报告（SPEC检查 + 数字溯源 + 颗粒度诊断 + 拆解框架 + Top3追问）"""
+    """v4.2 彻底大白话版报告（前提条件检查 + 数字来源核对 + 需求拆解判断 + 拆解角度 + Top3追问）"""
+    # 兼容新旧字段名：优先用新字段，没有则回退到旧字段
+    data.setdefault("plain_rules_check", data.get("spec_check", {}))
+    data.setdefault("number_check", data.get("number_audit", []))
+    data.setdefault("breakdown_check", data.get("granularity_check", {}))
+    spec = data.get("plain_rules_check", {})
+    # 如果拿到的是旧字段数据，做字段名映射
+    if "input_space_defined" in spec:
+        spec = {
+            "applicable_scope_defined": spec.get("input_space_defined", ""),
+            "result_rules_complete": spec.get("output_rules_exhaustive", ""),
+            "error_cases_classified": spec.get("bad_case_classified", ""),
+            "rules_overall": spec.get("spec_overall", ""),
+            "blocking_targets": spec.get("blocking_targets", []),
+        }
+        data["plain_rules_check"] = spec
+    num_audit = data.get("number_check", [])
+    gran = data.get("breakdown_check", {})
+    if "decomposition_framework" in gran:
+        gran = {
+            "is_executable": gran.get("is_executable", True),
+            "breakdown_framework": gran.get("decomposition_framework", ""),
+            "priority_matrix": gran.get("priority_matrix", {}),
+        }
+        data["breakdown_check"] = gran
     doc = Document()
     for section in doc.sections:
         section.top_margin = Cm(2.8)
@@ -950,20 +953,20 @@ def generate_report_v4_1(data: dict, output_path: str):
         add_sub_title(doc, "这个需求本质上是")
         add_callout(doc, essence)
 
-    # SPEC 检查
-    spec = data.get("spec_check", {})
+    # 前提条件检查
+    spec = data.get("plain_rules_check", {})
     if spec:
-        add_sub_title(doc, "SPEC 检查（量化目标的前提条件）")
-        spec_overall = spec.get("spec_overall", "")
+        add_sub_title(doc, "AI 能干什么、不能干什么，定义清楚了吗？")
+        spec_overall = spec.get("rules_overall", "")
         overall_color = COLOR_PASS if spec_overall == "完整" else (COLOR_WARN if spec_overall == "部分缺失" else COLOR_FAIL)
         items = [
-            ("输入空间界定", spec.get("input_space_defined", "")),
-            ("输出规则穷举", spec.get("output_rules_exhaustive", "")),
-            ("Bad Case分类", spec.get("bad_case_classified", "")),
+            ("适用范围", spec.get("applicable_scope_defined", "")),
+            ("结果规则", spec.get("result_rules_complete", "")),
+            ("出错情况分类", spec.get("error_cases_classified", "")),
         ]
         for label, val in items:
-            icon = "✅" if val in ("已定义", "已穷举", "已分类") else ("⚠️" if val in ("不清晰", "部分") else "❌")
-            color = COLOR_PASS if val in ("已定义", "已穷举", "已分类") else (COLOR_WARN if val in ("不清晰", "部分") else COLOR_FAIL)
+            icon = "✅" if val in ("已明确", "已列齐", "已分类", "清晰") else ("⚠️" if val in ("不清晰", "部分") else "❌")
+            color = COLOR_PASS if val in ("已明确", "已列齐", "已分类", "清晰") else (COLOR_WARN if val in ("不清晰", "部分") else COLOR_FAIL)
             p = doc.add_paragraph()
             p.paragraph_format.space_after = Pt(2)
             r1 = p.add_run(f"{icon} {label}：")
@@ -979,23 +982,23 @@ def generate_report_v4_1(data: dict, output_path: str):
             r2.font.color.rgb = hex_rgb(COLOR_BODY)
         blocking = spec.get("blocking_targets", [])
         if blocking:
-            add_body(doc, "因 SPEC 未定义而无效的目标：", color=COLOR_FAIL, size=Pt(10))
+            add_body(doc, "因前提条件未确认而无效的目标：", color=COLOR_FAIL, size=Pt(10))
             for t in blocking:
                 add_bullet(doc, t, color=COLOR_FAIL)
 
         p = doc.add_paragraph()
         p.paragraph_format.space_before = Pt(6)
-        r = p.add_run(f"SPEC 总体状态：{spec_overall}")
+        r = p.add_run(f"前提条件总体状态：{spec_overall}")
         r.bold = True
         r.font.size = Pt(11)
         r.font.name = "微软雅黑"
         r._element.rPr.rFonts.set(qn('w:eastAsia'), '微软雅黑')
         r.font.color.rgb = hex_rgb(overall_color)
 
-    # 数字溯源
-    num_audit = data.get("number_audit", [])
+    # 数字来源核对
+    num_audit = data.get("number_check", [])
     if num_audit:
-        add_sub_title(doc, "数字溯源")
+        add_sub_title(doc, "文档里的数字靠谱吗？")
         tbl = doc.add_table(rows=1 + len(num_audit), cols=4)
         tbl.style = "Table Grid"
         tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -1011,32 +1014,32 @@ def generate_report_v4_1(data: dict, output_path: str):
             row_cells = tbl.rows[i + 1].cells
             set_cell_text(row_cells[0], str(item.get("number", "")), size=Pt(9))
             type_val = item.get("type", "")
-            type_color = COLOR_PASS if type_val == "证据型" else COLOR_WARN
+            type_color = COLOR_PASS if "真实" in type_val else COLOR_WARN
             set_cell_text(row_cells[1], type_val, color=hex_rgb(type_color), size=Pt(9))
             status_val = item.get("status", "")
-            status_color = COLOR_PASS if status_val == "可用" else (COLOR_WARN if status_val == "待溯源" else COLOR_FAIL)
+            status_color = COLOR_PASS if status_val == "可用" else (COLOR_WARN if status_val == "待确认" else COLOR_FAIL)
             set_cell_text(row_cells[2], status_val, color=hex_rgb(status_color), size=Pt(9))
             set_cell_text(row_cells[3], str(item.get("issue", "")), size=Pt(9))
         add_divider(doc, light=True)
 
-    # 颗粒度诊断
-    gran = data.get("granularity_check", {})
+    # 需求拆解判断
+    gran = data.get("breakdown_check", {})
     if gran:
-        add_sub_title(doc, "颗粒度诊断")
+        add_sub_title(doc, "需求拆得够细吗？")
         is_exec = gran.get("is_executable", False)
         icon = "✅" if is_exec else "❌"
         color = COLOR_PASS if is_exec else COLOR_FAIL
         p = doc.add_paragraph()
         p.paragraph_format.space_after = Pt(4)
-        r = p.add_run(f"{icon} 是否到执行粒度：{'是' if is_exec else '否'}")
+        r = p.add_run(f"{icon} 能否直接派活给开发：{'能' if is_exec else '不能，还需要拆'}")
         r.bold = True
         r.font.size = Pt(10.5)
         r.font.name = "微软雅黑"
         r._element.rPr.rFonts.set(qn('w:eastAsia'), '微软雅黑')
         r.font.color.rgb = hex_rgb(color)
-        framework = gran.get("decomposition_framework", "")
+        framework = gran.get("breakdown_framework", "")
         if framework:
-            add_body(doc, f"拆解维度：{framework}", color=COLOR_SECONDARY, size=Pt(10))
+            add_body(doc, f"拆解角度：{framework}", color=COLOR_SECONDARY, size=Pt(10))
         matrix = gran.get("priority_matrix", "")
         if matrix:
             add_body(doc, f"优先级评估：{matrix}", size=Pt(10))
