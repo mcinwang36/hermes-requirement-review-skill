@@ -1,57 +1,65 @@
 # Human PM vs AI Requirement Review: Gap Analysis
 
 ## Context
-This file captures the specific gaps identified when comparing AI BRD reviews against experienced human PM reviews, used to drive v2.1 and v2.2 skill improvements.
+This file captures the specific gaps identified when comparing AI BRD reviews against experienced human PM reviews, used to drive skill improvements.
 
-## Gap 1: SPEC 审查缺失 (→ v2.2)
+## Historical Gaps (v2 → v4)
 
-| Dimension | AI Behavior | Human PM Behavior |
-|-----------|-------------|-------------------|
-| SPEC Definition | Not mentioned. AI focused on scenario examples (正常/异常/边界 types) but didn't ask "what is the SPEC?" | "SPEC不清晰，理论上是按机型(L/M) × 部件大类做界定，目前没有澄清，导致需求边界不明确" |
-| Root Cause | AI treats scenario examples as sufficient | Examples are just data points; SPEC is the rule. Without SPEC, boundary is undefined and targets (like 90% coverage) are baseless |
+### Gap 1: SPEC 审查缺失 (→ v2.2)
+**Human PM**: "SPEC不清晰，理论上是按机型(L/M) × 部件大类做界定"
+**Fix**: Added 前提条件/规则检查框架
 
-**Fix in v2.2**: Added "第零步: SPEC 审查" — check `输入 × 上下文 → 输出` mapping. Missing SPEC → First Constraint.
+### Gap 2: Bad Case 拆解缺失 (→ v2.2)
+**Human PM**: "700+ 没有细拆，不知道具体分几类情况"
+**Fix**: Added 出错情况分类 + 可解比例计算
 
-## Gap 2: Bad Case 拆解缺失 (→ v2.2)
+### Gap 3: 目标溯源缺失 (→ v2.2)
+**Human PM**: "上线90%的target纯是人拍的"
+**Fix**: Added 数字来源核对（真实数据 vs 拍脑袋目标）
 
-| Dimension | AI Behavior | Human PM Behavior |
-|-----------|-------------|-------------------|
-| Error Data | Accepts surface numbers (780+/month) as "quantified现状" | "当前每周返件号错的总数（700+）没有细拆，不知道这类bad case内具体分几类情况，导致不能确定通过系统确定返件编码实际能解决的覆盖率" |
-| Root Cause | AI sees a number → marks as "已确认" | Without error-type breakdown, can't determine what % of errors AI can actually solve |
+### Gap 4: 测试用例覆盖度 (→ v2.2)
+**Human PM**: "测试用例体量不够且与spec不对应"
+**Fix**: Added 测试用例对应性检查
 
-**Fix in v2.2**: Added Bad Case 拆解 — classify error types, compute AI-solvable ceiling = (AI-solvable errors / total errors).
+### Gap 5: 范围粒度不足 (→ v2.1)
+**Human PM**: "需求范围过大，颗粒度未到执行粒度"
+**Fix**: Added 需求拆解判断 + 拆解角度 + 优先级矩阵
 
-## Gap 3: 目标溯源缺失 (→ v2.2)
+## v5 新增核心差距：从"BRD审查器"到"资深AI产品经理"
 
-| Dimension | AI Behavior | Human PM Behavior |
-|-----------|-------------|-------------------|
-| Target Validation | Checks format only (has number? has timeline? → "SMART ✅") | "上线90%的target纯是人拍的，口径和计算逻辑均不清晰，理论上应该先确定spec，基于此sepc和历史工单数据确定覆盖率天花板，再基于历史数据上的实际批量测试结论定上线及运营指标" |
-| Root Cause | AI validates SMART format, not logical derivation | Targets must be derived from SPEC coverage ceiling + historical batch test results |
+### Gap 6: 业务本质理解缺失 (→ v5.0)
+**Human PM**: 先理解"谁在什么场景下遇到什么问题，为什么现在要解决"
+**AI (v4)**: 直接读文档内容，不还原业务场景
+**Fix in v5**: Added 业务场景还原 + 利益相关者地图 + 业务目标翻译
 
-**Fix in v2.2**: Added 指标溯源 check — target must have derivation logic (SPEC ceiling / historical testing).
+### Gap 7: 系统能力抽象缺失 (→ v5.0)
+**Human PM**: 从需求抽象出"系统需要提供哪些能力，这些能力如何组合"
+**AI (v4)**: 只检查前提条件是否完整，不构建能力模型
+**Fix in v5**: Added 能力清单 + 能力关系 + 能力成熟度评估
 
-## Gap 4: 测试用例覆盖度 (→ v2.2)
+### Gap 8: 方案合理性评估缺失 (→ v5.0)
+**Human PM**: 判断"提出的方案是否真的能解决问题，有没有更好的方案"
+**AI (v4)**: 只检查目标是否量化、格式是否规范
+**Fix in v5**: Added 方案-问题匹配度 + 替代方案对比 + 方案复杂度评估
 
-| Dimension | AI Behavior | Human PM Behavior |
-|-----------|-------------|-------------------|
-| Test Cases | "Need more examples, supplement 20-30 normal cases" | "测试用例体量不够且与spec不对应" |
-| Root Cause | AI suggests adding quantity | Test cases must cover SPEC matrix cross-points structurally, not just accumulate numbers |
+### Gap 9: 风险识别太单一 (→ v5.0)
+**Human PM**: 识别业务风险、技术风险、实施风险、组织风险
+**AI (v4)**: 只识别文档缺失（"文档没写 XX"）
+**Fix in v5**: Added 全维度风险识别（业务/技术/实施/依赖），每个风险都有概率 × 影响 × 应对方案
 
-**Fix in v2.2**: Upgraded test case check from quantity to SPEC coverage — must cover all SPEC matrix cross-points.
+### Gap 10: 演进路径太简单 (→ v5.0)
+**Human PM**: 给出完整的演进路径：验证期 → 扩展期 → 成熟期
+**AI (v4)**: 只给 MVP 建议，没有验证标准和阶段依赖
+**Fix in v5**: Added Phase 1/2/3 路线图，每个阶段有目标、范围、验证标准、预计周期
 
-## Gap 5: 范围粒度不足 (→ v2.1)
+## Key Insight Evolution
 
-| Dimension | AI Behavior | Human PM Behavior |
-|-----------|-------------|-------------------|
-| Scope Granularity | "范围不清晰，建议开会确认" | "需求范围过大，颗粒度未到执行粒度，会导致后续无法实施或实施后难以做问题分群调优" |
-| Root Cause | AI stops at "unclear, suggest meeting" | Must provide concrete decomposition framework (e.g., 通路×阶段 matrix) with ROI-based phasing |
+**v2-v4**: "Human PMs think in rules and ceilings; AI thinks in formats and examples."
+**v5**: "Human PMs think in business value and capability models; AI thinks in checklist items."
 
-**Fix in v2.1**: Added 范围粒度检查 + 多维度拆解框架 + RoadMap inversion logic.
-
-## Key Insight
-
-**Human PMs think in rules and ceilings; AI thinks in formats and examples.**
-- SPEC (规则) > Examples (数据点)
-- Error-type breakdown (可解比例) > Total count (总数)
-- Derived targets (天花板→指标) > Format-checked targets (SMART格式)
-- SPEC coverage (结构化覆盖) > Example count (数量凑够)
+The v5 upgrade closes the gap by shifting from:
+- **Checking → Understanding** (文档检查 → 业务理解)
+- **Listing → Abstracting** (列问题 → 抽象能力模型)
+- **Format → Logic** (格式验证 → 方案合理性评估)
+- **Gaps → Risks** (文档缺口 → 全维度风险)
+- **MVP → Roadmap** (单一建议 → 完整演进路径)
